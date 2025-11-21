@@ -1,0 +1,467 @@
+<!-- Save this as index.html -->
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>NEET MASTER CHAT — Ujain Chat Extended</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap">
+  <style>
+    :root{
+      --bg:#0f1724; --card:#0b1220; --accent:#0ea5a4; --muted:#94a3b8;
+      --me-grad-start:#064e56; --me-grad-end:#0ea5a4;
+      --light-bg:#f6f8fb; --light-card:#ffffff; --light-text:#0b1220;
+    }
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,"Noto Sans",sans-serif;background:var(--bg);color:#e6eef3}
+    .app{max-width:980px;margin:20px auto;border-radius:12px;overflow:hidden;box-shadow:0 12px 30px rgba(2,6,23,.6)}
+    header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:linear-gradient(90deg, rgba(255,255,255,.02), transparent)}
+    header h1{font-size:18px;margin:0}
+    header .controls{display:flex;gap:10px;align-items:center}
+    button.btn{padding:8px 12px;border-radius:8px;background:var(--accent);border:none;color:#022;cursor:pointer;font-weight:600}
+    .main{display:flex;height:74vh;background:var(--card)}
+    .sidebar{width:300px;border-right:1px solid rgba(255,255,255,.03);padding:16px;box-sizing:border-box}
+    .chat{flex:1;display:flex;flex-direction:column}
+    #messages{flex:1;padding:16px;overflow:auto;background:linear-gradient(180deg, rgba(0,0,0,0.02), transparent)}
+    .msg{max-width:72%;margin-bottom:12px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.03);box-shadow:0 1px 0 rgba(0,0,0,.2)}
+    .msg.me{margin-left:auto;background:linear-gradient(90deg,var(--me-grad-start),var(--me-grad-end));color:#041014}
+    .metaSmall{font-size:11px;color:rgba(255,255,255,.6);display:block;margin-top:8px}
+    .composer{display:flex;padding:12px;border-top:1px solid rgba(255,255,255,.02);gap:8px;align-items:center}
+    .composer input[type="text"]{flex:1;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,.04);background:transparent;color:inherit}
+    .composer textarea{flex:1;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,.04);background:transparent;color:inherit;min-height:44px;resize:vertical}
+    .small{font-size:13px;color:var(--muted)}
+    label{display:block;margin:8px 0 6px;font-size:12px;color:var(--muted)}
+    .nameInput{width:100%;padding:10px;border-radius:8px;background:transparent;border:1px solid rgba(255,255,255,.03);color:inherit}
+    .note{margin-top:10px;font-size:12px;color:var(--muted)}
+    .toolbar{display:flex;gap:8px;align-items:center}
+    .imgPreview{max-width:180px;border-radius:8px;margin-top:8px}
+    .msg .text{white-space:pre-wrap}
+    .fileInput{display:none}
+    .message-row{display:flex;gap:8px;align-items:flex-end}
+    .deleteBtn{background:transparent;border:0;color:rgba(255,255,255,.6);cursor:pointer;font-size:12px}
+    /* light theme */
+    .light body, .light { --bg: var(--light-bg); --card: var(--light-card); color:var(--light-text); }
+    .light .msg{background:#f2f6fb;color:var(--light-text)}
+    .light .msg.me{color:var(--light-text)}
+    /* responsive */
+    @media (max-width:800px){ .main{flex-direction:column} .sidebar{width:100%;border-right:none;border-bottom:1px solid rgba(0,0,0,.06)} }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <header>
+      <div>
+        <h1>NEET MASTER — Chat</h1>
+        <div class="meta small">Local + Optional online (Firebase)</div>
+      </div>
+      <div class="controls">
+        <div class="toolbar">
+          <button id="themeToggle" class="btn">Toggle Theme</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="main">
+      <aside class="sidebar">
+        <div>
+          <label>Display name</label>
+          <input id="displayName" class="nameInput" placeholder="Tumhara naam" />
+        </div>
+
+        <div style="margin-top:12px">
+          <label>Channel / Room</label>
+          <input id="channel" class="nameInput" placeholder="general" />
+        </div>
+
+        <div style="margin-top:12px">
+          <label>Firebase config (optional)</label>
+          <textarea id="firebaseConfig" placeholder='Paste firebase config JSON here (or leave empty for local-only)' style="width:100%;height:86px;padding:8px;border-radius:8px;background:transparent;border:1px solid rgba(255,255,255,.03);color:inherit"></textarea>
+          <div class="note small">If you add config and enable Firestore & Storage in Firebase console, the app will switch to online mode.</div>
+        </div>
+
+        <hr style="margin:12px 0;border:none;border-top:1px dashed rgba(255,255,255,.03)">
+
+        <div class="small">Status: <span id="status">Offline (local)</span></div>
+        <div class="note">LocalStorage mode saves messages in your browser only. For online multi-device, use Firebase config + enable Firestore & Storage.</div>
+
+        <div style="margin-top:12px">
+          <button id="applyConfig" class="btn">Apply Config / Connect</button>
+          <button id="clearLocal" style="margin-left:8px;" class="btn">Clear Local Messages</button>
+        </div>
+
+        <hr style="margin:12px 0;border:none;border-top:1px dashed rgba(255,255,255,.03)">
+        <div class="small">Tips:</div>
+        <ul style="font-size:13px;color:var(--muted);padding-left:18px">
+          <li>Open file in two tabs, use different names to test</li>
+          <li>To go online: create Firebase project → Firestore (native) + Storage → paste config</li>
+        </ul>
+      </aside>
+
+      <section class="chat">
+        <div id="messages" aria-live="polite"></div>
+
+        <form id="form" class="composer" onsubmit="return false;">
+          <input id="file" class="fileInput" type="file" accept="image/*" />
+          <div style="display:flex;gap:8px;align-items:center;width:100%">
+            <input id="msg" type="text" placeholder="Type message..." autocomplete="off" />
+            <button id="imgBtn" type="button" class="btn">Image</button>
+            <button id="send" class="btn" type="button">Send</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </div>
+
+<script>
+/*
+  NEET MASTER Chat
+  - Offline localStorage default (same as your original UJAIN CHAT).
+  - Optional online mode using Firebase (Firestore + Storage) if user pastes config JSON.
+  - Features: username, rooms (channel), delete own messages, image upload, theme toggle, WhatsApp-like UI.
+*/
+
+/* ================== Utilities ================== */
+function nowISO(){ return new Date().toISOString(); }
+function formatTime(iso){
+  try { return new Date(iso).toLocaleString(); } catch(e){ return iso; }
+}
+function escapeHtml(s){
+  return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[c]));
+}
+function uid(len=12){ return Math.random().toString(36).slice(2,2+len); }
+
+/* ================== App State ================== */
+const STORAGE_KEY_BASE = 'neet_master_chat_v1';
+let FIREBASE_ENABLED = false;
+let db = null, storage = null, firebaseApp = null;
+let unsubscribeForRoom = null;
+
+/* ================== DOM ================== */
+const displayNameEl = document.getElementById('displayName');
+const msgInput = document.getElementById('msg');
+const messagesEl = document.getElementById('messages');
+const sendBtn = document.getElementById('send');
+const fileInput = document.getElementById('file');
+const imgBtn = document.getElementById('imgBtn');
+const statusEl = document.getElementById('status');
+const firebaseConfigEl = document.getElementById('firebaseConfig');
+const applyConfigBtn = document.getElementById('applyConfig');
+const clearLocalBtn = document.getElementById('clearLocal');
+const channelEl = document.getElementById('channel');
+const themeToggle = document.getElementById('themeToggle');
+const appRoot = document.getElementById('app');
+
+/* ================== Local Storage helpers (fallback) ================== */
+function storageKeyForRoom(room){
+  const base = STORAGE_KEY_BASE + '::' + (room||'general');
+  return base;
+}
+function loadLocalMessages(room){
+  try{
+    const raw = localStorage.getItem(storageKeyForRoom(room));
+    return raw ? JSON.parse(raw) : [];
+  }catch(e){ return []; }
+}
+function saveLocalMessages(room, list){
+  localStorage.setItem(storageKeyForRoom(room), JSON.stringify(list));
+}
+function clearLocalMessages(room){
+  localStorage.removeItem(storageKeyForRoom(room));
+}
+
+/* ================== Render ================== */
+function renderAll(messages){
+  messagesEl.innerHTML = '';
+  messages = messages || [];
+  messages.forEach(m => renderOne(m));
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+function renderOne(m){
+  const meName = (displayNameEl.value || 'Anonymous').trim();
+  const wrapper = document.createElement('div');
+  wrapper.className = 'msg' + (m.from === meName ? ' me' : '');
+  const textHtml = m.image ? `<div><img src="${escapeHtml(m.image)}" class="imgPreview" /></div>` : `<div class="text">${escapeHtml(m.text)}</div>`;
+  const time = `<span class="metaSmall">${formatTime(m.ts)}</span>`;
+  let delButton = '';
+  if (m.ownerId === localOwnerId){
+    delButton = `<button class="deleteBtn" data-id="${escapeHtml(m.id)}">Delete</button>`;
+  }
+  wrapper.innerHTML = `<strong>${escapeHtml(m.from)}</strong>${textHtml}${time}${delButton}`;
+  messagesEl.appendChild(wrapper);
+}
+
+/* ================== Local owner id (to track deletions) ================== */
+let localOwnerId = localStorage.getItem('neet_owner_id') || null;
+if (!localOwnerId){ localOwnerId = uid(16); localStorage.setItem('neet_owner_id', localOwnerId); }
+
+/* ================== Messaging logic ================== */
+async function sendMessage(text, imageData){
+  const name = (displayNameEl.value || 'Anonymous').trim();
+  const room = (channelEl.value || 'general').trim();
+  const msg = {
+    id: uid(10),
+    from: name,
+    text: text || '',
+    image: imageData || null,
+    ts: nowISO(),
+    ownerId: localOwnerId
+  };
+
+  if (FIREBASE_ENABLED && db){
+    // save to firestore collection: rooms/{room}/messages
+    try {
+      const col = firebase.firestore ? firebase.firestore().collection(`rooms/${room}/messages`) : null;
+      // If modular SDK is used, use db.collection... (handled in initFirebase)
+      // We'll try both ways for compat
+      if (col && typeof col.add === 'function'){
+        await col.add(msg);
+        return;
+      }
+      // fallback to modular
+      if (window._firebase_modular && window._firebase_modular.addMessage){
+        await window._firebase_modular.addMessage(room, msg);
+        return;
+      }
+    } catch(e){
+      console.warn('Firebase write failed, falling back to local', e);
+    }
+  }
+
+  // local fallback
+  const list = loadLocalMessages(room);
+  list.push(msg);
+  saveLocalMessages(room, list);
+  // notify other tabs via localStorage event
+  localStorage.setItem(storageKeyForRoom(room) + '::signal', nowISO());
+  renderOne(msg);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+function deleteMessageLocally(room, id){
+  let list = loadLocalMessages(room);
+  list = list.filter(x => x.id !== id);
+  saveLocalMessages(room, list);
+  localStorage.setItem(storageKeyForRoom(room) + '::signal', nowISO());
+  renderAll(list);
+}
+
+/* ================== UI / Events ================== */
+sendBtn.addEventListener('click', async () => {
+  const t = msgInput.value.trim();
+  if (!t && !filePendingData) return;
+  const room = (channelEl.value || 'general').trim();
+  if (filePendingData){
+    // send image as message (with optional text)
+    const imgData = filePendingData;
+    filePendingData = null;
+    await sendMessage(t, imgData);
+  } else {
+    await sendMessage(t, null);
+  }
+  msgInput.value = '';
+  msgInput.focus();
+});
+
+msgInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey){
+    e.preventDefault();
+    sendBtn.click();
+  }
+});
+
+messagesEl.addEventListener('click', async (e) => {
+  if (e.target && e.target.matches('.deleteBtn')){
+    const id = e.target.getAttribute('data-id');
+    const room = (channelEl.value || 'general').trim();
+    // if firebase enabled, try to delete from firestore
+    if (FIREBASE_ENABLED && window._firebase_modular && window._firebase_modular.deleteMessage){
+      try {
+        await window._firebase_modular.deleteMessage(room, id);
+        return;
+      } catch(err){ console.warn('firebase delete failed', err); }
+    }
+    deleteMessageLocally(room, id);
+  }
+});
+
+/* ================== File / Image upload ================== */
+let filePendingData = null;
+imgBtn.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', async (ev) => {
+  const f = ev.target.files[0];
+  if (!f) return;
+  // small preview + immediate upload if firebase enabled
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    const dataUrl = e.target.result;
+    // if firebase storage enabled, upload and get URL
+    if (FIREBASE_ENABLED && window._firebase_modular && window._firebase_modular.uploadImage){
+      try {
+        const room = (channelEl.value || 'general').trim();
+        const url = await window._firebase_modular.uploadImage(room, f);
+        // send message with image URL
+        await sendMessage('', url);
+        return;
+      } catch(err){ console.warn('upload failed, fallback to local data URL', err); }
+    }
+    // fallback: embed data URL (works offline but heavy)
+    filePendingData = dataUrl;
+    // show preview in message box
+    renderOne({id:'_preview', from:(displayNameEl.value||'Me'), text:'', image: dataUrl, ts: nowISO(), ownerId: localOwnerId});
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  };
+  reader.readAsDataURL(f);
+  ev.target.value = '';
+});
+
+/* ================== LocalStorage cross-tab sync ================== */
+window.addEventListener('storage', (ev) => {
+  if (!ev.key) return;
+  const room = (channelEl.value || 'general').trim();
+  if (ev.key === storageKeyForRoom(room) + '::signal' || ev.key === storageKeyForRoom(room)){
+    // reload
+    const list = loadLocalMessages(room);
+    renderAll(list);
+  }
+});
+
+/* ================== Load / switch room ================== */
+function loadRoom(room){
+  if (FIREBASE_ENABLED && window._firebase_modular && window._firebase_modular.listenRoom){
+    window._firebase_modular.listenRoom(room, (msgs)=>{
+      renderAll(msgs);
+    });
+    statusEl.textContent = 'Online (Firebase)';
+    return;
+  }
+  const list = loadLocalMessages(room);
+  renderAll(list);
+  statusEl.textContent = 'Offline (local)';
+}
+
+/* ================== Theme ================== */
+let isLight = false;
+function applyTheme(){
+  document.documentElement.classList.toggle('light', isLight);
+}
+themeToggle.addEventListener('click', ()=>{ isLight = !isLight; applyTheme(); });
+
+/* ================== Apply Firebase config (quick way) ================== */
+applyConfigBtn.addEventListener('click', async () => {
+  const cfgText = firebaseConfigEl.value.trim();
+  if (!cfgText){
+    // clear firebase mode
+    FIREBASE_ENABLED = false;
+    if (window._firebase_modular && window._firebase_modular.disconnect) window._firebase_modular.disconnect();
+    statusEl.textContent = 'Offline (local)';
+    alert('Running in local-only mode.');
+    loadRoom(channelEl.value || 'general');
+    return;
+  }
+  try {
+    // parse JSON
+    const cfg = JSON.parse(cfgText);
+    // Try to init firebase by dynamically loading sdk (modular)
+    await initFirebaseModular(cfg);
+    FIREBASE_ENABLED = true;
+    statusEl.textContent = 'Online (Firebase)';
+    alert('Firebase initialized. App is now online (Firestore + Storage).');
+    loadRoom(channelEl.value || 'general');
+  } catch(e){
+    console.error('Firebase init error', e);
+    alert('Firebase config invalid or init failed. Check console.');
+    FIREBASE_ENABLED = false;
+  }
+});
+
+/* ================== Clear local messages (for testing) ================== */
+clearLocalBtn.addEventListener('click', () => {
+  const room = (channelEl.value || 'general').trim();
+  if (!confirm('Clear locally stored messages for room: ' + room + ' ?')) return;
+  clearLocalMessages(room);
+  renderAll([]);
+});
+
+/* watch channel / name changes to reload */
+channelEl.addEventListener('change', ()=> loadRoom(channelEl.value || 'general'));
+displayNameEl.addEventListener('change', ()=> localStorage.setItem('neet_display_name', displayNameEl.value));
+/* load saved name */
+displayNameEl.value = localStorage.getItem('neet_display_name') || '';
+
+/* ================== Firebase modular dynamic loader ================== */
+/*
+  NOTE:
+  - We dynamically load firebase SDK modules from gstatic CDN (modular v9+ style).
+  - The app tries two approaches:
+    1) If user wants quick setup and pastes config, we dynamically import modular SDK and create helper functions under window._firebase_modular
+    2) If dynamic import fails, we fall back to local-only mode.
+
+  Firebase docs: https://firebase.google.com/docs/web/setup and Firestore quickstart. :contentReference[oaicite:3]{index=3}
+*/
+async function initFirebaseModular(config){
+  // Avoid re-init
+  if (window._firebase_modular && window._firebase_modular.connected) return;
+
+  // load modular SDK scripts via dynamic import
+  // NOTE: using gstatic CDN modular path (v9+). This pattern is supported; if console gives you different scripts, use those.
+  const base = 'https://www.gstatic.com/firebasejs/9.23.0';
+  // try dynamic module imports
+  try {
+    const [{initializeApp}, {getFirestore, collection, addDoc, onSnapshot, query, orderBy, where, doc, deleteDoc}, {getStorage, ref, uploadBytes, getDownloadURL}] = await Promise.all([
+      import(base + '/firebase-app.js'),
+      import(base + '/firebase-firestore.js'),
+      import(base + '/firebase-storage.js')
+    ]);
+
+    firebaseApp = initializeApp(config);
+    db = getFirestore(firebaseApp);
+    storage = getStorage(firebaseApp);
+
+    // helper functions for our app
+    window._firebase_modular = {
+      connected: true,
+      addMessage: async (room, msg) => {
+        const colRef = collection(db, `rooms/${room}/messages`);
+        await addDoc(colRef, msg);
+      },
+      listenRoom: (room, onUpdate) => {
+        // detach previous
+        if (unsubscribeForRoom) unsubscribeForRoom();
+        const colRef = collection(db, `rooms/${room}/messages`);
+        const q = query(colRef, orderBy('ts','asc'));
+        const unsub = onSnapshot(q, snap => {
+          const arr = [];
+          snap.forEach(d => arr.push(Object.assign({id:d.id}, d.data())));
+          onUpdate(arr);
+        });
+        unsubscribeForRoom = unsub;
+      },
+      deleteMessage: async (room, id) => {
+        const docRef = doc(db, `rooms/${room}/messages`, id);
+        await deleteDoc(docRef);
+      },
+      uploadImage: async (room, file) => {
+        const filename = `${room}/${Date.now()}_${uid(6)}_${file.name}`;
+        const sRef = ref(storage, filename);
+        const snap = await uploadBytes(sRef, file);
+        const url = await getDownloadURL(sRef);
+        return url;
+      },
+      disconnect: () => {
+        if (unsubscribeForRoom) unsubscribeForRoom();
+        unsubscribeForRoom = null;
+        window._firebase_modular.connected = false;
+      }
+    };
+
+  } catch (err){
+    console.error('Dynamic import of Firebase modular SDK failed.', err);
+    throw err;
+  }
+}
+
+/* ================== Init: load current room messages ================== */
+loadRoom(channelEl.value || 'general');
+
+</script>
+</body>
+</html>
